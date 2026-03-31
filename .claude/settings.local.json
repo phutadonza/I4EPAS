@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm root:*)",
+      "Bash(echo $PATH)",
+      "Bash(npm list:*)",
+      "Bash(npm --version)",
+      "Bash(npm install:*)",
+      "Bash(ls /c/Users/phuta/AppData/Roaming/npm/claude*)",
+      "Bash(powershell.exe -Command \"Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force\")",
+      "Skill(update-config)",
+      "Skill(update-config:*)"
+    ]
+  }
+}

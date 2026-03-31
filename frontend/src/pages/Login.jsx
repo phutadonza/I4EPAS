@@ -1,0 +1,74 @@
+import { useForm } from 'react-hook-form';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import api from '../api/axios';
+import { useState } from 'react';
+
+export default function Login() {
+  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(data) {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/login', data);
+      login(res.data.token, res.data.user);
+      navigate(res.data.user.role === 'admin' ? '/admin' : '/');
+    } catch (err) {
+      setError(err.response?.data?.error || 'เกิดข้อผิดพลาด');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-lg w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-bold text-blue-700">ID4MAS</h1>
+          <p className="text-gray-500 text-sm mt-1">ระบบประเมินสถานประกอบการเข้าสู่อุตสาหกรรม 4.0</p>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div>
+            <label className="label">อีเมล</label>
+            <input
+              type="email"
+              className="input"
+              placeholder="your@email.com"
+              {...register('email', { required: 'กรุณากรอกอีเมล' })}
+            />
+            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+          </div>
+          <div>
+            <label className="label">รหัสผ่าน</label>
+            <input
+              type="password"
+              className="input"
+              placeholder="••••••••"
+              {...register('password', { required: 'กรุณากรอกรหัสผ่าน' })}
+            />
+            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
+          </div>
+
+          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
+          </button>
+        </form>
+
+        <p className="text-center text-sm text-gray-500 mt-6">
+          ยังไม่มีบัญชี?{' '}
+          <Link to="/register" className="text-blue-600 hover:underline font-medium">
+            สมัครสมาชิก
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

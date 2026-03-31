@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id       Int          @id @default(autoincrement())
+  first_name    String       @db.VarChar(100)
+  last_name     String       @db.VarChar(100)
+  email         String       @unique @db.VarChar(255)
+  password_hash String       @db.VarChar(255)
+  role          Role         @default(member)
+  created_at    DateTime     @default(now())
+  updated_at    DateTime     @updatedAt
+  organization  Organization?
+
+  @@map("users")
+}
+
+enum Role {
+  member
+  admin
+}
+
+model Organization {
+  org_id              Int          @id @default(autoincrement())
+  user_id             Int          @unique
+  user                User         @relation(fields: [user_id], references: [user_id])
+
+  name_th             String       @db.VarChar(255)
+  name_en             String?      @db.VarChar(255)
+
+  office_address      String?      @db.VarChar(500)
+  office_subdistrict  String?      @db.VarChar(100)
+  office_district     String?      @db.VarChar(100)
+  office_province     String?      @db.VarChar(100)
+  office_postal       String?      @db.VarChar(10)
+  office_phone        String?      @db.VarChar(50)
+  office_fax          String?      @db.VarChar(50)
+  office_email        String?      @db.VarChar(255)
+  office_website      String?      @db.VarChar(255)
+
+  same_as_office      Boolean      @default(true)
+  factory_address     String?      @db.VarChar(500)
+  factory_subdistrict String?      @db.VarChar(100)
+  factory_district    String?      @db.VarChar(100)
+  factory_province    String?      @db.VarChar(100)
+  factory_postal      String?      @db.VarChar(10)
+  factory_phone       String?      @db.VarChar(50)
+  factory_fax         String?      @db.VarChar(50)
+  factory_email       String?      @db.VarChar(255)
+  factory_website     String?      @db.VarChar(255)
+
+  factory_reg_no      String?      @db.VarChar(50)
+  license_no          String?      @db.VarChar(100)
+  isic_code           String?      @db.VarChar(10)
+  tsic_code           String?      @db.VarChar(10)
+  factory_type_no     String?      @db.VarChar(20)
+  business_activity   String?      @db.VarChar(500)
+  factory_class       FactoryClass?
+  business_size       BusinessSize?
+  machine_power_hp    Decimal?     @db.Decimal(10, 2)
+  employee_count      Int?
+
+  created_at          DateTime     @default(now())
+  updated_at          DateTime     @updatedAt
+  assessments         Assessment[]
+
+  @@map("organizations")
+}
+
+enum FactoryClass {
+  CLASS_1 @map("1")
+  CLASS_2 @map("2")
+  CLASS_3 @map("3")
+}
+
+enum BusinessSize {
+  micro
+  small
+  medium
+  large
+}
+
+model Category {
+  category_id     Int         @id @default(autoincrement())
+  category_number Int
+  name_th         String      @db.VarChar(255)
+  name_en         String      @db.VarChar(255)
+  description     String?     @db.Text
+  indicators      Indicator[]
+
+  @@map("categories")
+}
+
+model Indicator {
+  indicator_id   Int               @id @default(autoincrement())
+  category_id    Int
+  category       Category          @relation(fields: [category_id], references: [category_id])
+  indicator_code String            @unique @db.VarChar(10)
+  name_th        String            @db.VarChar(500)
+  name_en        String?           @db.VarChar(500)
+  description    String?           @db.Text
+  levels         Level[]
+  scores         AssessmentScore[]
+  priorities     PriorityOfi[]
+  plans          ImprovementPlan[]
+
+  @@map("indicators")
+}
+
+model Level {
+  level_id       Int       @id @default(autoincrement())
+  indicator_id   Int
+  indicator      Indicator @relation(fields: [indicator_id], references: [indicator_id])
+  level_number   Int
+  name_en        String    @db.VarChar(255)
+  description_th String    @db.Text
+  evidence_example String? @db.Text
+
+  @@unique([indicator_id, level_number])
+  @@map("levels")
+}
+
+model Assessment {
+  assessment_id   Int               @id @default(autoincrement())
+  org_id          Int
+  organization    Organization      @relation(fields: [org_id], references: [org_id])
+  assessment_year Int
+  assessment_date DateTime          @db.Date
+  status          AssessmentStatus  @default(draft)
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @updatedAt
+  scores          AssessmentScore[]
+  priorities      PriorityOfi[]
+  plans           ImprovementPlan[]
+
+  @@map("assessments")
+}
+
+enum AssessmentStatus {
+  draft
+  completed
+}
+
+model AssessmentScore {
+  score_id      Int        @id @default(autoincrement())
+  assessment_id Int
+  assessment    Assessment @relation(fields: [assessment_id], references: [assessment_id])
+  indicator_id  Int
+  indicator     Indicator  @relation(fields: [indicator_id], references: [indicator_id])
+  as_is_score   Int?
+  to_be_score   Int?
+  evidence_note String?    @db.Text
+
+  @@unique([assessment_id, indicator_id])
+  @@map("assessment_scores")
+}
+
+model PriorityOfi {
+  priority_id   Int        @id @default(autoincrement())
+  assessment_id Int
+  assessment    Assessment @relation(fields: [assessment_id], references: [assessment_id])
+  indicator_id  Int
+  indicator     Indicator  @relation(fields: [indicator_id], references: [indicator_id])
+  potential     Int?
+  resource      Int?
+  pr_ratio      Decimal?   @db.Decimal(5, 2)
+  priority_rank Int?
+
+  @@unique([assessment_id, indicator_id])
+  @@map("priority_ofi")
+}
+
+model ImprovementPlan {
+  plan_id          Int        @id @default(autoincrement())
+  assessment_id    Int
+  assessment       Assessment @relation(fields: [assessment_id], references: [assessment_id])
+  indicator_id     Int
+  indicator        Indicator  @relation(fields: [indicator_id], references: [indicator_id])
+
+  project_name     String     @db.VarChar(500)
+  project_code     String?    @db.VarChar(100)
+  objective        String?    @db.Text
+  expected_outcome String?    @db.Text
+  method           String?    @db.Text
+  start_date       DateTime?  @db.Date
+  end_date         DateTime?  @db.Date
+
+  improve_productivity Boolean @default(false)
+  productivity_detail  String? @db.VarChar(500)
+  improve_efficiency   Boolean @default(false)
+  efficiency_detail    String? @db.VarChar(500)
+  improve_safety       Boolean @default(false)
+  safety_detail        String? @db.VarChar(500)
+  other_type           Boolean @default(false)
+  other_type_detail    String? @db.VarChar(500)
+
+  need_funding         Boolean @default(false)
+  need_consultant      Boolean @default(false)
+  need_rd              Boolean @default(false)
+  need_other           Boolean @default(false)
+  need_other_detail    String? @db.VarChar(500)
+
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@map("improvement_plans")
+}
