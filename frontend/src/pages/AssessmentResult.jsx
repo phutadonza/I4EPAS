@@ -5,7 +5,10 @@ import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip, Legend,
 } from 'recharts';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, TrendingUp, TrendingDown, BarChart3 } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import StatCard from '../components/ui/StatCard';
+import { CardSkeleton } from '../components/ui/Skeleton';
 
 export default function AssessmentResult() {
   const { id } = useParams();
@@ -27,7 +30,14 @@ export default function AssessmentResult() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['assessment', id] }),
   });
 
-  if (isLoading) return <div className="p-8 text-gray-500">กำลังโหลด...</div>;
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-5xl">
+        <PageHeader title="ผลการประเมิน" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6"><CardSkeleton count={3} /></div>
+      </div>
+    );
+  }
 
   // Group scores by category
   const categoryMap = {};
@@ -52,44 +62,31 @@ export default function AssessmentResult() {
   const countToBe = scores.filter((s) => s.to_be_score).length;
   const avgAsIs = countAsIs > 0 ? (totalAsIs / countAsIs).toFixed(2) : '-';
   const avgToBe = countToBe > 0 ? (totalToBe / countToBe).toFixed(2) : '-';
+  const gap = avgAsIs !== '-' && avgToBe !== '-' ? (avgToBe - avgAsIs).toFixed(2) : '-';
 
   return (
-    <div className="p-8 max-w-5xl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-gray-800">ผลการประเมิน</h1>
-        <div className="flex gap-2">
-          {assessment?.status !== 'completed' && (
-            <button
-              onClick={() => completeMutation.mutate()}
-              disabled={completeMutation.isPending}
-              className="btn-primary flex items-center gap-2"
-            >
-              <CheckCircle size={16} />
-              {completeMutation.isPending ? 'กำลังบันทึก...' : 'ยืนยันการประเมิน'}
-            </button>
-          )}
-          <button onClick={() => navigate(`/assessments/${id}/priority`)} className="btn-secondary">
-            จัดลำดับ OFI →
+    <div className="p-6 lg:p-8 max-w-5xl">
+      <PageHeader title="ผลการประเมิน">
+        {assessment?.status !== 'completed' && (
+          <button
+            onClick={() => completeMutation.mutate()}
+            disabled={completeMutation.isPending}
+            className="btn-primary flex items-center gap-2"
+          >
+            <CheckCircle size={16} />
+            {completeMutation.isPending ? 'กำลังบันทึก...' : 'ยืนยันการประเมิน'}
           </button>
-        </div>
-      </div>
+        )}
+        <button onClick={() => navigate(`/assessments/${id}/priority`)} className="btn-secondary">
+          จัดลำดับ OFI →
+        </button>
+      </PageHeader>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-blue-600">{avgAsIs}</div>
-          <div className="text-sm text-gray-500 mt-1">คะแนนเฉลี่ย As Is</div>
-        </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-green-600">{avgToBe}</div>
-          <div className="text-sm text-gray-500 mt-1">คะแนนเฉลี่ย To Be</div>
-        </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-orange-600">
-            {avgAsIs !== '-' && avgToBe !== '-' ? (avgToBe - avgAsIs).toFixed(2) : '-'}
-          </div>
-          <div className="text-sm text-gray-500 mt-1">Gap เฉลี่ย</div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <StatCard icon={BarChart3} value={avgAsIs} label="คะแนนเฉลี่ย As Is" color="text-blue-600 bg-blue-50" />
+        <StatCard icon={TrendingUp} value={avgToBe} label="คะแนนเฉลี่ย To Be" color="text-green-600 bg-green-50" />
+        <StatCard icon={TrendingDown} value={gap} label="Gap เฉลี่ย" color="text-orange-600 bg-orange-50" />
       </div>
 
       {/* Radar Chart */}
@@ -98,11 +95,11 @@ export default function AssessmentResult() {
           <h2 className="font-semibold text-gray-700 mb-4">Spider Chart — คะแนนเฉลี่ยรายหมวด</h2>
           <ResponsiveContainer width="100%" height={350}>
             <RadarChart data={radarData}>
-              <PolarGrid />
+              <PolarGrid strokeDasharray="3 3" />
               <PolarAngleAxis dataKey="category" tick={{ fontSize: 11 }} />
               <PolarRadiusAxis angle={90} domain={[0, 4]} tickCount={5} tick={{ fontSize: 10 }} />
-              <Radar name="As Is" dataKey="As Is" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.2} />
-              <Radar name="To Be" dataKey="To Be" stroke="#22c55e" fill="#22c55e" fillOpacity={0.2} />
+              <Radar name="As Is" dataKey="As Is" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.15} strokeWidth={2} />
+              <Radar name="To Be" dataKey="To Be" stroke="#22c55e" fill="#22c55e" fillOpacity={0.15} strokeWidth={2} />
               <Tooltip />
               <Legend />
             </RadarChart>
@@ -117,43 +114,43 @@ export default function AssessmentResult() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-gray-50 text-left">
-                <th className="px-3 py-2 font-medium text-gray-600">รหัส</th>
-                <th className="px-3 py-2 font-medium text-gray-600">ตัวชี้วัด</th>
-                <th className="px-3 py-2 font-medium text-gray-600 text-center">As Is</th>
-                <th className="px-3 py-2 font-medium text-gray-600 text-center">To Be</th>
-                <th className="px-3 py-2 font-medium text-gray-600 text-center">Gap</th>
-                <th className="px-3 py-2 font-medium text-gray-600">หลักฐาน</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600 rounded-tl-lg">รหัส</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600">ตัวชี้วัด</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600 text-center">As Is</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600 text-center">To Be</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600 text-center">Gap</th>
+                <th className="px-3 py-2.5 font-medium text-gray-600 rounded-tr-lg">หลักฐาน</th>
               </tr>
             </thead>
             <tbody>
-              {scores.map((s) => {
-                const gap = s.to_be_score && s.as_is_score ? s.to_be_score - s.as_is_score : null;
+              {scores.map((s, idx) => {
+                const rowGap = s.to_be_score && s.as_is_score ? s.to_be_score - s.as_is_score : null;
                 return (
-                  <tr key={s.score_id} className="border-t border-gray-100 hover:bg-gray-50">
-                    <td className="px-3 py-2 font-mono text-xs text-blue-700">{s.indicator?.indicator_code}</td>
-                    <td className="px-3 py-2 text-gray-700">{s.indicator?.name_th}</td>
-                    <td className="px-3 py-2 text-center">
+                  <tr key={s.score_id} className={`border-t border-gray-100 hover:bg-blue-50/50 transition-colors ${idx % 2 === 0 ? '' : 'bg-gray-50/50'}`}>
+                    <td className="px-3 py-2.5 font-mono text-xs text-blue-700 font-semibold">{s.indicator?.indicator_code}</td>
+                    <td className="px-3 py-2.5 text-gray-700">{s.indicator?.name_th}</td>
+                    <td className="px-3 py-2.5 text-center">
                       {s.as_is_score ? (
-                        <span className="inline-block w-7 h-7 leading-7 text-center rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
+                        <span className="inline-block w-8 h-8 leading-8 text-center rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
                           {s.as_is_score}
                         </span>
                       ) : '-'}
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3 py-2.5 text-center">
                       {s.to_be_score ? (
-                        <span className="inline-block w-7 h-7 leading-7 text-center rounded-full bg-green-100 text-green-700 font-bold text-xs">
+                        <span className="inline-block w-8 h-8 leading-8 text-center rounded-full bg-green-100 text-green-700 font-bold text-xs">
                           {s.to_be_score}
                         </span>
                       ) : '-'}
                     </td>
-                    <td className="px-3 py-2 text-center">
-                      {gap !== null ? (
-                        <span className={`font-semibold ${gap > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                          {gap > 0 ? `+${gap}` : gap}
+                    <td className="px-3 py-2.5 text-center">
+                      {rowGap !== null ? (
+                        <span className={`font-semibold ${rowGap > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
+                          {rowGap > 0 ? `+${rowGap}` : rowGap}
                         </span>
                       ) : '-'}
                     </td>
-                    <td className="px-3 py-2 text-gray-500 text-xs max-w-xs truncate">{s.evidence_note || '-'}</td>
+                    <td className="px-3 py-2.5 text-gray-500 text-xs max-w-xs truncate">{s.evidence_note || '-'}</td>
                   </tr>
                 );
               })}

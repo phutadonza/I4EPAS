@@ -33,8 +33,18 @@ router.post('/:id/plans', verifyToken, async (req, res, next) => {
     const assessment = await checkOwnership(assessmentId, req.user.user_id);
     if (!assessment) return res.status(403).json({ error: 'ไม่มีสิทธิ์' });
 
+    let data = { ...req.body };
+    delete data.plan_id;
+    delete data.created_at;
+    delete data.updated_at;
+    delete data.indicator;
+    delete data.assessment_id;
+    if (data.indicator_id) data.indicator_id = Number(data.indicator_id);
+    if (data.start_date) data.start_date = new Date(data.start_date);
+    if (data.end_date) data.end_date = new Date(data.end_date);
+
     const plan = await prisma.improvementPlan.create({
-      data: { ...req.body, assessment_id: assessmentId },
+      data: { ...data, assessment_id: assessmentId },
     });
     res.status(201).json(plan);
   } catch (err) {

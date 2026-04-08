@@ -1,12 +1,15 @@
 import { useForm } from 'react-hook-form';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/axios';
-import { useState, useEffect } from 'react';
-import { Building2, Save } from 'lucide-react';
+import { useEffect } from 'react';
+import { Save, Loader2 } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import { useToast } from '../components/ui/Toast';
+import { CardSkeleton } from '../components/ui/Skeleton';
 
 export default function OrgProfile() {
   const qc = useQueryClient();
-  const [success, setSuccess] = useState(false);
+  const toast = useToast();
 
   const { data: org, isLoading } = useQuery({
     queryKey: ['org'],
@@ -23,7 +26,6 @@ export default function OrgProfile() {
 
   const mutation = useMutation({
     mutationFn: (data) => {
-      // Clean up empty strings and format numbers
       const cleanData = Object.fromEntries(
         Object.entries(data).map(([k, v]) => {
           if (v === '') return [k, null];
@@ -37,34 +39,29 @@ export default function OrgProfile() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['org'] });
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+      toast('บันทึกข้อมูลสำเร็จ', 'success');
+    },
+    onError: (err) => {
+      toast(err.response?.data?.error || 'เกิดข้อผิดพลาด', 'error');
     },
   });
 
-  if (isLoading) return <div className="p-8 text-gray-500">กำลังโหลด...</div>;
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl">
+        <PageHeader title="ข้อมูลสถานประกอบการ" />
+        <div className="space-y-6"><CardSkeleton count={4} /></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-4xl">
-      <div className="flex items-center gap-3 mb-6">
-        <Building2 className="text-blue-600" size={24} />
-        <h1 className="text-xl font-bold text-gray-800">ข้อมูลสถานประกอบการ</h1>
-      </div>
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6 text-sm">
-          บันทึกข้อมูลสำเร็จ
-        </div>
-      )}
-      {mutation.isError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm">
-          {mutation.error?.response?.data?.error || 'เกิดข้อผิดพลาด'}
-        </div>
-      )}
+    <div className="p-6 lg:p-8 max-w-4xl">
+      <PageHeader title="ข้อมูลสถานประกอบการ" />
 
       <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-6">
         {/* ชื่อสถานประกอบการ */}
-        <div className="card">
+        <div className="card border-t-4 border-t-blue-500">
           <h2 className="font-semibold text-gray-700 mb-4">ชื่อสถานประกอบการ</h2>
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -80,7 +77,7 @@ export default function OrgProfile() {
         </div>
 
         {/* สถานที่ตั้งสำนักงาน */}
-        <div className="card">
+        <div className="card border-t-4 border-t-indigo-500">
           <h2 className="font-semibold text-gray-700 mb-4">สถานที่ตั้งสำนักงาน</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
@@ -123,16 +120,16 @@ export default function OrgProfile() {
         </div>
 
         {/* สถานที่ตั้งโรงงาน */}
-        <div className="card">
+        <div className="card border-t-4 border-t-purple-500">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-gray-700">สถานที่ตั้งโรงงาน</h2>
             <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-              <input type="checkbox" {...register('same_as_office')} className="rounded" />
+              <input type="checkbox" {...register('same_as_office')} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
               ที่อยู่เดียวกับสำนักงาน
             </label>
           </div>
           {!sameAsOffice && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
               <div className="md:col-span-2">
                 <label className="label">ที่อยู่โรงงาน</label>
                 <input className="input" {...register('factory_address')} />
@@ -162,7 +159,7 @@ export default function OrgProfile() {
         </div>
 
         {/* ลักษณะกิจการ */}
-        <div className="card">
+        <div className="card border-t-4 border-t-green-500">
           <h2 className="font-semibold text-gray-700 mb-4">ลักษณะกิจการ</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -217,8 +214,17 @@ export default function OrgProfile() {
 
         <div className="flex justify-end">
           <button type="submit" disabled={mutation.isPending} className="btn-primary flex items-center gap-2">
-            <Save size={16} />
-            {mutation.isPending ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
+            {mutation.isPending ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                กำลังบันทึก...
+              </>
+            ) : (
+              <>
+                <Save size={16} />
+                บันทึกข้อมูล
+              </>
+            )}
           </button>
         </div>
       </form>

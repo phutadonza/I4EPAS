@@ -3,10 +3,17 @@ import { useParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useForm } from 'react-hook-form';
 import { useState } from 'react';
-import { PlusCircle, Trash2, ChevronDown, ChevronUp, Edit2 } from 'lucide-react';
+import { PlusCircle, Trash2, ChevronDown, ChevronUp, Edit2, Wrench, AlertCircle } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import EmptyState from '../components/ui/EmptyState';
+import Badge from '../components/ui/Badge';
+import Modal from '../components/ui/Modal';
+import { useToast } from '../components/ui/Toast';
+import { CardSkeleton } from '../components/ui/Skeleton';
 
 function PlanForm({ assessmentId, indicators, plan, onClose }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: plan || { improve_productivity: false, improve_efficiency: false, improve_safety: false, other_type: false, need_funding: false, need_consultant: false, need_rd: false, need_other: false },
   });
@@ -22,12 +29,16 @@ function PlanForm({ assessmentId, indicators, plan, onClose }) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['plans', assessmentId] });
+      toast(plan ? 'แก้ไขแผนสำเร็จ' : 'เพิ่มแผนสำเร็จ', 'success');
       onClose();
+    },
+    onError: (err) => {
+      toast(err.response?.data?.error || 'เกิดข้อผิดพลาด', 'error');
     },
   });
 
   return (
-    <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="card border-blue-200 bg-blue-50 mb-4">
+    <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="card border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 mb-4 animate-slide-down">
       <h3 className="font-semibold text-blue-800 mb-4">{plan ? 'แก้ไขแผนปรับปรุง' : 'เพิ่มแผนปรับปรุงใหม่'}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
@@ -82,7 +93,7 @@ function PlanForm({ assessmentId, indicators, plan, onClose }) {
               { field: 'other_type', detail: 'other_type_detail', label: 'อื่นๆ' },
             ].map((item) => (
               <div key={item.field} className="flex items-center gap-2">
-                <input type="checkbox" {...register(item.field)} />
+                <input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" {...register(item.field)} />
                 <span className="text-sm text-gray-700 w-52">{item.label}</span>
                 <input className="input flex-1 text-sm py-1" placeholder="รายละเอียด" {...register(item.detail)} />
               </div>
@@ -101,7 +112,7 @@ function PlanForm({ assessmentId, indicators, plan, onClose }) {
               { field: 'need_other', label: 'อื่นๆ' },
             ].map((item) => (
               <label key={item.field} className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
-                <input type="checkbox" {...register(item.field)} />
+                <input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" {...register(item.field)} />
                 {item.label}
               </label>
             ))}
@@ -109,10 +120,6 @@ function PlanForm({ assessmentId, indicators, plan, onClose }) {
           <input className="input mt-2 text-sm" placeholder="รายละเอียดอื่นๆ" {...register('need_other_detail')} />
         </div>
       </div>
-
-      {mutation.isError && (
-        <p className="text-red-500 text-sm mt-3">{mutation.error?.response?.data?.error || 'เกิดข้อผิดพลาด'}</p>
-      )}
 
       <div className="flex gap-2 mt-4">
         <button type="submit" disabled={mutation.isPending} className="btn-primary">
@@ -127,9 +134,11 @@ function PlanForm({ assessmentId, indicators, plan, onClose }) {
 export default function ImprovementPlan() {
   const { id } = useParams();
   const qc = useQueryClient();
+  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editPlan, setEditPlan] = useState(null);
   const [expanded, setExpanded] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const { data: plans = [], isLoading } = useQuery({
     queryKey: ['plans', id],
@@ -145,19 +154,29 @@ export default function ImprovementPlan() {
 
   const deleteMutation = useMutation({
     mutationFn: (planId) => api.delete(`/assessments/${id}/plans/${planId}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['plans', id] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['plans', id] });
+      toast('ลบแผนสำเร็จ', 'success');
+      setDeleteTarget(null);
+    },
   });
 
-  if (isLoading) return <div className="p-8 text-gray-500">กำลังโหลด...</div>;
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl">
+        <PageHeader title="แผนปรับปรุง / โครงการ" />
+        <div className="space-y-3"><CardSkeleton count={3} /></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-4xl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-gray-800">แผนปรับปรุง / โครงการ</h1>
+    <div className="p-6 lg:p-8 max-w-4xl">
+      <PageHeader title="แผนปรับปรุง / โครงการ">
         <button onClick={() => { setShowForm(true); setEditPlan(null); }} className="btn-primary flex items-center gap-2">
-          <PlusCircle size={16} /> เพิ่มแผนใหม่
+          <PlusCircle size={16} /> <span className="hidden sm:inline">เพิ่มแผนใหม่</span>
         </button>
-      </div>
+      </PageHeader>
 
       {(showForm && !editPlan) && (
         <PlanForm assessmentId={id} indicators={allIndicators} plan={null} onClose={() => setShowForm(false)} />
@@ -167,26 +186,26 @@ export default function ImprovementPlan() {
       )}
 
       {plans.length === 0 && !showForm && (
-        <div className="card text-center py-10 text-gray-500">
-          ยังไม่มีแผนปรับปรุง กดปุ่ม "เพิ่มแผนใหม่" เพื่อเริ่ม
-        </div>
+        <EmptyState
+          icon={Wrench}
+          title="ยังไม่มีแผนปรับปรุง"
+          description={'กดปุ่ม "เพิ่มแผนใหม่" เพื่อเริ่ม'}
+        />
       )}
 
       <div className="space-y-3">
         {plans.map((plan) => {
           const isOpen = expanded[plan.plan_id];
           return (
-            <div key={plan.plan_id} className="card">
+            <div key={plan.plan_id} className="card-hover border-l-4 border-l-blue-400">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-medium">
-                      {plan.indicator?.indicator_code}
-                    </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="info">{plan.indicator?.indicator_code}</Badge>
                     <h3 className="font-semibold text-gray-800 text-sm">{plan.project_name}</h3>
                   </div>
                   {plan.project_code && (
-                    <p className="text-xs text-gray-500 mt-0.5">รหัส: {plan.project_code}</p>
+                    <p className="text-xs text-gray-500 mt-1">รหัส: {plan.project_code}</p>
                   )}
                   {plan.start_date && (
                     <p className="text-xs text-gray-500">
@@ -195,30 +214,30 @@ export default function ImprovementPlan() {
                   )}
                 </div>
                 <div className="flex gap-1 ml-2">
-                  <button onClick={() => setExpanded((p) => ({ ...p, [plan.plan_id]: !isOpen }))} className="p-1.5 text-gray-500 hover:bg-gray-100 rounded">
+                  <button onClick={() => setExpanded((p) => ({ ...p, [plan.plan_id]: !isOpen }))} className="btn-ghost p-1.5">
                     {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
-                  <button onClick={() => setEditPlan(plan)} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded">
+                  <button onClick={() => setEditPlan(plan)} className="btn-ghost p-1.5 text-blue-500 hover:text-blue-700">
                     <Edit2 size={14} />
                   </button>
-                  <button onClick={() => { if (confirm('ลบแผนนี้?')) deleteMutation.mutate(plan.plan_id); }} className="p-1.5 text-red-500 hover:bg-red-50 rounded">
+                  <button onClick={() => setDeleteTarget(plan)} className="btn-ghost p-1.5 text-red-500 hover:text-red-700">
                     <Trash2 size={14} />
                   </button>
                 </div>
               </div>
 
               {isOpen && (
-                <div className="mt-4 pt-4 border-t border-gray-100 space-y-2 text-sm text-gray-700">
+                <div className="mt-4 pt-4 border-t border-gray-100 space-y-3 text-sm text-gray-700 animate-fade-in">
                   {plan.objective && <div><span className="font-medium text-gray-500 text-xs uppercase">วัตถุประสงค์:</span><p>{plan.objective}</p></div>}
                   {plan.expected_outcome && <div><span className="font-medium text-gray-500 text-xs uppercase">ผลลัพธ์ที่คาดหวัง:</span><p>{plan.expected_outcome}</p></div>}
                   {plan.method && <div><span className="font-medium text-gray-500 text-xs uppercase">วิธีดำเนินการ:</span><p>{plan.method}</p></div>}
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {plan.improve_productivity && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">Productivity</span>}
-                    {plan.improve_efficiency && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Efficiency</span>}
-                    {plan.improve_safety && <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">Safety</span>}
-                    {plan.need_funding && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">ต้องการเงินทุน</span>}
-                    {plan.need_consultant && <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">ต้องการที่ปรึกษา</span>}
-                    {plan.need_rd && <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">ต้องการ R&D</span>}
+                    {plan.improve_productivity && <Badge variant="purple">Productivity</Badge>}
+                    {plan.improve_efficiency && <Badge variant="info">Efficiency</Badge>}
+                    {plan.improve_safety && <Badge variant="completed">Safety</Badge>}
+                    {plan.need_funding && <Badge variant="warning">ต้องการเงินทุน</Badge>}
+                    {plan.need_consultant && <Badge variant="warning">ต้องการที่ปรึกษา</Badge>}
+                    {plan.need_rd && <Badge variant="error">ต้องการ R&D</Badge>}
                   </div>
                 </div>
               )}
@@ -226,6 +245,30 @@ export default function ImprovementPlan() {
           );
         })}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="ยืนยันการลบ"
+        actions={
+          <>
+            <button onClick={() => setDeleteTarget(null)} className="btn-secondary">ยกเลิก</button>
+            <button
+              onClick={() => deleteMutation.mutate(deleteTarget.plan_id)}
+              disabled={deleteMutation.isPending}
+              className="btn-danger"
+            >
+              {deleteMutation.isPending ? 'กำลังลบ...' : 'ลบ'}
+            </button>
+          </>
+        }
+      >
+        <div className="flex items-start gap-3">
+          <AlertCircle className="text-red-500 mt-0.5" size={20} />
+          <p>คุณต้องการลบแผน <strong>"{deleteTarget?.project_name}"</strong> ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+        </div>
+      </Modal>
     </div>
   );
 }
