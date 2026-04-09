@@ -1,11 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import api from '../api/axios';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip, Legend,
 } from 'recharts';
-import { CheckCircle, TrendingUp, TrendingDown, BarChart3 } from 'lucide-react';
+import { CheckCircle, TrendingUp, TrendingDown, BarChart3, Download, FileText, Loader2 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import { CardSkeleton } from '../components/ui/Skeleton';
@@ -14,6 +15,56 @@ export default function AssessmentResult() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const handleExportPdf = async () => {
+    try {
+      setExportingPdf(true);
+      const response = await api.get(`/assessments/${id}/export-pdf`, {
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      const disposition = response.headers['content-disposition'] || '';
+      const match = disposition.match(/filename\*=UTF-8''(.+)/);
+      const filename = match ? decodeURIComponent(match[1]) : `ID4MAS_Report_${id}.pdf`;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('PDF Export failed:', err);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      setExporting(true);
+      const response = await api.get(`/assessments/${id}/export`, {
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      const disposition = response.headers['content-disposition'] || '';
+      const match = disposition.match(/filename\*=UTF-8''(.+)/);
+      const filename = match ? decodeURIComponent(match[1]) : `ID4MAS_Assessment_${id}.xlsx`;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const { data: assessment } = useQuery({
     queryKey: ['assessment', id],
@@ -77,6 +128,32 @@ export default function AssessmentResult() {
             {completeMutation.isPending ? 'กำลังบันทึก...' : 'ยืนยันการประเมิน'}
           </button>
         )}
+        <button
+          onClick={handleExportPdf}
+          disabled={exportingPdf}
+          className="btn-primary flex items-center gap-2"
+          title="ดาวน์โหลดรายงาน PDF"
+        >
+          {exportingPdf ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <FileText size={16} />
+          )}
+          <span className="hidden sm:inline">{exportingPdf ? 'กำลังสร้าง PDF...' : 'PDF Report'}</span>
+        </button>
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="btn-secondary flex items-center gap-2"
+          title="ดาวน์โหลดรายงาน Excel"
+        >
+          {exporting ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <Download size={16} />
+          )}
+          <span className="hidden sm:inline">{exporting ? 'กำลังสร้างไฟล์...' : 'Excel'}</span>
+        </button>
         <button onClick={() => navigate(`/assessments/${id}/priority`)} className="btn-secondary">
           จัดลำดับ OFI →
         </button>

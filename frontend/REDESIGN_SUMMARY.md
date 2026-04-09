@@ -5,6 +5,8 @@
 ปรับปรุง UI ของระบบ ID4MAS ให้ทันสมัยขึ้น โดยคง **TailwindCSS** เป็น framework หลัก  
 ไม่เพิ่ม library ใหม่ — ใช้เครื่องมือที่มีอยู่: TailwindCSS, clsx, Lucide React icons
 
+> **ดูเอกสารอธิบายการทำงานทั้งระบบ:** [`SYSTEM_DOCS.md`](../SYSTEM_DOCS.md) (architecture, database, API, flow การใช้งาน, วิธี run)
+
 ---
 
 ## สิ่งที่เป���ี่ยนแปลง
@@ -211,3 +213,75 @@
 | **Modal Dialog** | Backdrop blur + slide-up animation แทน `window.confirm()` |
 | **Progress Tracking** | Progress bar ในหน้าแบบประเมิน, green checkmark เมื่อกรอกครบ |
 | **Color Coding** | border-l-4 บ่งบอกสถานะ (เหลือง=draft, เขียว=completed, น้ำเงิน=plan) |
+
+---
+
+## Feature: PDF Export Report
+
+### ภาพรวม
+
+เพิ่มฟีเจอร์ **ส่งออกรายงาน PDF** จากหน้าผลการประเมิน (AssessmentResult) เป็นรายงานที่ออกแบบให้สวยงาม เหมาะสำหรับนำเสนอผู้บริหารหรือแนบในวิทยานิพนธ์
+
+### Library ที่เพิ่ม
+
+| Library | Version | วัตถุประสงค์ |
+|---------|---------|-------------|
+| `pdfkit` | latest | สร้างเอกสาร PDF ฝั่ง backend ด้วย Node.js |
+
+### ไฟล์ที่เพิ่ม / แก้ไข
+
+| ไฟล์ | การเปลี่ยนแปลง |
+|------|---------------|
+| `backend/src/routes/exportPdf.js` | **ไฟล์ใหม่** — API route สำหรับสร้าง PDF report |
+| `backend/src/app.js` | เพิ่ม `exportPdfRoutes` ลงทะเบียน route |
+| `frontend/src/pages/AssessmentResult.jsx` | เพิ่มปุ่ม "PDF Report" พร้อม loading state |
+
+### API Endpoint
+
+```
+GET /api/assessments/:id/export-pdf
+Authorization: Bearer <token>
+Response: application/pdf (binary stream)
+```
+
+### โครงสร้าง PDF Report (4+ หน้า)
+
+#### หน้า 1: Cover + Summary
+- **Header Bar** — แถบน้ำเงินเข้ม พร้อมชื่อรายงาน + ชื่อระบบ ID4MAS + ชื่อสถานประกอบการ
+- **ข้อมูลสถานประกอบการ** — ตารางข้อมูลองค์กร (ชื่อ, ที่อยู่, จังหวัด, ขนาดกิจการ, จำนวนพนักงาน, วันที่ประเมิน)
+- **Stat Cards** — การ์ดสรุป 3 ใบ: As Is เฉลี่ย (น้ำเงิน), To Be เฉลี่ย (เขียว), Gap เฉลี่ย (ส้ม)
+- **Radar Chart** — Spider chart วาดด้วย PDFKit vector graphics แสดงคะแนนเฉลี่ยรายหมวด As-Is vs To-Be พร้อม legend
+
+#### หน้า 2+: คะแนนรายตัวชี้วัด
+- ตาราง score ทุกตัวชี้วัด จัดกลุ่มตามหมวด (category sub-header สีฟ้าอ่อน)
+- Columns: รหัส, ตัวชี้วัด, As Is, To Be, Gap, หลักฐาน
+- Zebra striping, auto page break, re-draw header เมื่อขึ้นหน้าใหม่
+
+#### หน้า 3+: Priority OFI (ถ้ามี)
+- ตาราง priority ranking: ลำดับ, รหัส, ตัวชี้วัด, Potential, Resource, P/R Ratio
+- Top 3 highlight ด้วยสีส้ม
+
+#### หน้า 4+: แผนพัฒนา (ถ้ามี)
+- Plan cards พร้อม accent bar สีน้ำเงิน + number badge
+- แสดง: ชื่อโครงการ, ตัวชี้วัด, วัตถุประสงค์, ผลลัพธ์, วิธีดำเนินการ, ระยะเวลา
+
+#### Footer ทุกหน้า
+- เส้นแบ่ง + ข้อความ "ID4MAS" ซ้าย + เลขหน้า "หน้า X / N" ขวา
+
+### Design Features ของ PDF
+
+| เทคนิค | รายละเอียด |
+|--------|-----------|
+| **Thai Font** | ใช้ Tahoma (Windows built-in) รองรับภาษาไทยเต็ม |
+| **Radar Chart** | วาดด้วย PDFKit vector paths — grid circles, axis lines, filled polygons, dots, legend |
+| **Stat Cards** | Rounded rect + left accent bar + ค่าตัวเลขใหญ่ + label |
+| **Auto Page Break** | ตรวจสอบพื้นที่เหลือก่อนเพิ่ม row — ถ้าไม่พอจะขึ้นหน้าใหม่พร้อม re-draw header |
+| **Color Coding** | Gap > 0 แสดงสีส้ม, As Is สีน้ำเงิน, To Be สีเขียว, Priority Top 3 สีส้ม |
+| **Buffered Pages** | ใช้ `bufferPages: true` เพื่อเพิ่ม footer ทุกหน้าหลังสร้างเนื้อหาเสร็จ |
+
+### วิธีใช้งาน
+
+1. เข้าหน้า **ผลการประเมิน** ของ assessment ที่ต้องการ
+2. กดปุ่ม **"PDF Report"** (สีน้ำเงิน, icon FileText) ที่ด้านบนขวา
+3. รอสักครู่ — ปุ่มจะแสดง loading spinner ขณะสร้างไฟล์
+4. ไฟล์ PDF จะดาวน์โหลดอัตโนมัติ ชื่อ `ID4MAS_Report_<ปี>_<id>.pdf`

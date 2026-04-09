@@ -10,6 +10,8 @@ const priorityRoutes = require('./routes/priority');
 const planRoutes = require('./routes/plans');
 const masterRoutes = require('./routes/master');
 const adminRoutes = require('./routes/admin');
+const exportRoutes = require('./routes/export');
+const exportPdfRoutes = require('./routes/exportPdf');
 
 const app = express();
 
@@ -24,6 +26,8 @@ app.use('/api/assessments', priorityRoutes);
 app.use('/api/assessments', planRoutes);
 app.use('/api/master', masterRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/assessments', exportRoutes);
+app.use('/api/assessments', exportPdfRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
