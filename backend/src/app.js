@@ -12,6 +12,7 @@ const masterRoutes = require('./routes/master');
 const adminRoutes = require('./routes/admin');
 const exportRoutes = require('./routes/export');
 const exportPdfRoutes = require('./routes/exportPdf');
+const compareRoutes = require('./routes/compare');
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/organizations', organizationRoutes);
+app.use('/api/assessments', compareRoutes);
 app.use('/api/assessments', assessmentRoutes);
 app.use('/api/assessments', scoreRoutes);
 app.use('/api/assessments', priorityRoutes);

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { PlusCircle, ClipboardCheck, ChevronRight, FileText, BarChart3, Target, Wrench } from 'lucide-react';
+import { PlusCircle, ClipboardCheck, ChevronRight, FileText, BarChart3, Target, Wrench, GitCompareArrows } from 'lucide-react';
 import { useState } from 'react';
 import PageHeader from '../components/ui/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
@@ -45,6 +45,11 @@ export default function AssessmentList() {
   return (
     <div className="p-6 lg:p-8 max-w-4xl">
       <PageHeader title="การประเมิน" subtitle={org?.name_th}>
+        {assessments.filter((a) => a.status === 'completed').length >= 2 && (
+          <Link to="/compare" className="btn-secondary flex items-center gap-2">
+            <GitCompareArrows size={16} /> <span className="hidden sm:inline">เปรียบเทียบรายปี</span>
+          </Link>
+        )}
         {org && (
           <button onClick={() => setShowNewForm(true)} className="btn-primary flex items-center gap-2">
             <PlusCircle size={16} /> <span className="hidden sm:inline">สร้างการประเมินใหม่</span>

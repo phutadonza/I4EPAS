@@ -578,6 +578,26 @@ POST /api/auth/register              POST /api/auth/login
 
 ---
 
+#### 10. Compare Year-over-Year (`/compare`) → `pages/CompareYoY.jsx`
+
+**หน้าที่:** เปรียบเทียบผลการประเมินข้ามปี — แสดงพัฒนาการด้วย chart ซ้อนกันหลายปี
+
+**การทำงาน:**
+1. โหลดรายการ assessment ทั้งหมด → `GET /api/assessments` → กรองเฉพาะ `completed`
+2. แสดง Year Selector — toggle chip buttons เลือกปีที่ต้องการเปรียบเทียบ (default: 2 ปีล่าสุด)
+3. เรียก compare API → `GET /api/assessments/compare?ids=X,Y` → ได้ scores ทุกปีในครั้งเดียว
+4. แสดง **Stat Cards** 3 ใบ: คะแนนเฉลี่ยล่าสุด, เปลี่ยนแปลง ↑/↓, หมวดที่ดีขึ้น/แย่ลง
+5. แสดง **Radar Chart ซ้อนกัน** — แต่ละปีเป็น polygon สีต่างกัน (toggle As-Is / To-Be)
+6. แสดง **Bar Chart** — กลุ่มแท่งเทียบรายหมวด
+7. แสดง **Comparison Table** — ตารางรายตัวชี้วัด + delta (ลูกศร ↑ เขียว / ↓ แดง)
+8. ถ้า completed < 2 → แสดง EmptyState
+
+**API:**
+- `GET /api/assessments` → รายการ assessment
+- `GET /api/assessments/compare?ids=X,Y` → scores ทุก assessment ที่ระบุ
+
+---
+
 ## 7. API Endpoints — สรุปทั้งหมด
 
 ### Auth (`/api/auth`)
@@ -639,6 +659,12 @@ POST /api/auth/register              POST /api/auth/login
 |--------|------|------|---------|
 | GET | `/api/admin/stats` | JWT + admin | สถิติรวมทั้งระบบ |
 | GET | `/api/admin/organizations` | JWT + admin | รายการองค์กรทั้งหมด |
+
+### Compare (`/api/assessments`)
+
+| Method | Path | Auth | คำอธิบาย |
+|--------|------|------|---------|
+| GET | `/api/assessments/compare?ids=1,2,3` | JWT (owner/admin) | ดึง scores หลาย assessment เปรียบเทียบ |
 
 ### Export (`/api/assessments`)
 
@@ -777,7 +803,8 @@ Project Real/
 │           ├── master.js         # GET /categories (public)
 │           ├── admin.js          # GET /stats, GET /organizations (admin only)
 │           ├── export.js         # GET /:id/export (Excel)
-│           └── exportPdf.js      # GET /:id/export-pdf (PDF)
+│           ├── exportPdf.js      # GET /:id/export-pdf (PDF)
+│           └── compare.js        # GET /compare?ids= (เปรียบเทียบรายปี)
 │
 └── frontend/
     ├── package.json
@@ -811,6 +838,7 @@ Project Real/
             ├── AssessmentResult.jsx# ผลการประเมิน + chart + export
             ├── PriorityOFI.jsx   # จัดลำดับ OFI
             ├── ImprovementPlan.jsx# แผนพัฒนา
+            ├── CompareYoY.jsx    # เปรียบเทียบผลประเมินรายปี
             └── AdminDashboard.jsx# Admin: สถิติ + รายการองค์กร
 ```
 

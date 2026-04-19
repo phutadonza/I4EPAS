@@ -285,3 +285,77 @@ Response: application/pdf (binary stream)
 2. กดปุ่ม **"PDF Report"** (สีน้ำเงิน, icon FileText) ที่ด้านบนขวา
 3. รอสักครู่ — ปุ่มจะแสดง loading spinner ขณะสร้างไฟล์
 4. ไฟล์ PDF จะดาวน์โหลดอัตโนมัติ ชื่อ `ID4MAS_Report_<ปี>_<id>.pdf`
+
+---
+
+## Feature: Compare Year-over-Year (เปรียบเทียบผลรายปี)
+
+### ภาพรวม
+
+เพิ่มหน้า **เปรียบเทียบผลประเมินรายปี** สำหรับดูพัฒนาการของสถานประกอบการข้ามปี โดยแสดง Radar Chart ซ้อนกันหลายปี + Bar Chart + ตารางเปรียบเทียบรายตัวชี้วัด
+
+### ไฟล์ที่เพิ่ม / แก้ไข
+
+| ไฟล์ | การเปลี่ยนแปลง |
+|------|---------------|
+| `backend/src/routes/compare.js` | **ไฟล์ใหม่** — API route สำหรับดึง scores หลาย assessment ในครั้งเดียว |
+| `backend/src/app.js` | เพิ่ม `compareRoutes` ลงทะเบียน route |
+| `frontend/src/pages/CompareYoY.jsx` | **ไฟล์ใหม่** — หน้าเปรียบเทียบรายปี |
+| `frontend/src/App.jsx` | เพิ่ม route `/compare` |
+| `frontend/src/components/Layout.jsx` | เพิ่ม nav item "เปรียบเทียบรายปี" + icon `GitCompareArrows` |
+| `frontend/src/pages/AssessmentList.jsx` | เพิ่มปุ่ม "เปรียบเทียบรายปี" ใน PageHeader (แสดงเมื่อมี completed >= 2) |
+
+### API Endpoint
+
+```
+GET /api/assessments/compare?ids=1,2,3
+Authorization: Bearer <token>
+Response: { assessments: [...], scores: [...] }
+```
+
+- รับ query param `ids` เป็น comma-separated assessment IDs
+- ตรวจ ownership: ทุก assessment ต้องเป็นขององค์กรเดียวกัน + user เป็นเจ้าของ
+- Query scores ทุก assessment ในครั้งเดียว (1 Prisma query)
+- Response รวม assessments metadata + scores ทั้งหมดพร้อม indicator/category data
+
+### โครงสร้างหน้า CompareYoY
+
+#### Year Selector
+- แสดงเฉพาะ assessment ที่สถานะ `completed`
+- Toggle chip buttons สีตามปี — กดเลือก/ยกเลิก
+- Default: เลือก 2 ปีล่าสุดอัตโนมัติ
+- ต้องเลือกอย่างน้อย 2 ปี ถึงจะแสดง chart
+
+#### Stat Cards (3 ใบ)
+- **คะแนนเฉลี่ยล่าสุด** — ค่าเฉลี่ย As-Is ของปีล่าสุดที่เลือก
+- **เปลี่ยนแปลง** — delta จากปีก่อนหน้า (ลูกศร ↑ เขียว / ↓ แดง)
+- **หมวดที่ดีขึ้น** — จำนวนหมวดที่คะแนนเฉลี่ยเพิ่มขึ้น vs ลดลง
+
+#### Radar Chart (Spider Chart ซ้อนกัน)
+- แต่ละปี = 1 polygon สีต่างกัน (น้ำเงิน, เขียว, เหลือง, แดง, ม่วง)
+- 5 แกน = 5 หมวดการประเมิน
+- Domain [0, 4]
+- Toggle สลับ As-Is / To-Be
+
+#### Bar Chart (กลุ่มแท่ง)
+- X-axis: 5 หมวด
+- แต่ละหมวด: แท่งเรียงตามปี (สีเดียวกับ radar)
+- Y-axis: คะแนนเฉลี่ย [0, 4]
+
+#### Comparison Table
+- Columns: รหัส | ตัวชี้วัด | ปี 2567 | ปี 2568 | เปลี่ยนแปลง
+- จัดกลุ่มตามหมวด (sub-header สีฟ้าอ่อน)
+- คะแนนแสดงใน colored circle ตามสีของปี
+- เปลี่ยนแปลง: ↑ เขียว (ดีขึ้น), ↓ แดง (แย่ลง), — เทา (เท่าเดิม)
+
+#### Edge Cases
+- มีไม่ถึง 2 assessment ที่ completed → แสดง EmptyState พร้อมลิงก์ไปหน้าประเมิน
+- Loading → CardSkeleton
+
+### วิธีใช้งาน
+
+1. ทำแบบประเมินอย่างน้อย **2 ปี** แล้วกด "ยืนยันการประเมิน" ในแต่ละปี
+2. เข้าหน้า **"เปรียบเทียบรายปี"** จาก sidebar หรือปุ่มในหน้าภาพรวม
+3. เลือกปีที่ต้องการเปรียบเทียบ (toggle chip buttons)
+4. ดู Spider Chart ซ้อนกัน + Bar Chart + ตารางเปรียบเทียบ
+5. กด toggle "As Is / To Be" บน Radar Chart เพื่อสลับมุมมอง

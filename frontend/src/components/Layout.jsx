@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  LayoutDashboard, Building2, ClipboardList, LogOut, Shield, Menu, X, ChevronRight,
+  LayoutDashboard, Building2, ClipboardList, GitCompareArrows, LogOut, Shield, Menu, X, ChevronRight,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'ภาพรวม', end: true },
   { to: '/organization', icon: Building2, label: 'ข้อมูลสถานประกอบการ' },
   { to: '/', icon: ClipboardList, label: 'การประเมิน', end: true },
+  { to: '/compare', icon: GitCompareArrows, label: 'เปรียบเทียบรายปี' },
 ];
 
 export default function Layout() {

@@ -9,6 +9,7 @@ import AssessmentForm from './pages/AssessmentForm';
 import AssessmentResult from './pages/AssessmentResult';
 import PriorityOFI from './pages/PriorityOFI';
 import ImprovementPlan from './pages/ImprovementPlan';
+import CompareYoY from './pages/CompareYoY';
 import AdminDashboard from './pages/AdminDashboard';
 
 function PrivateRoute({ children }) {
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="assessments/:id/result" element={<AssessmentResult />} />
             <Route path="assessments/:id/priority" element={<PriorityOFI />} />
             <Route path="assessments/:id/plans" element={<ImprovementPlan />} />
+            <Route path="compare" element={<CompareYoY />} />
           </Route>
           <Route path="/admin" element={<AdminRoute><Layout /></AdminRoute>}>
             <Route index element={<AdminDashboard />} />
